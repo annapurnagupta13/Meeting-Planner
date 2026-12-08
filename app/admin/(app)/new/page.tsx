@@ -1,5 +1,6 @@
 import MeetingFields from "@/components/MeetingFields";
 import Flash from "@/components/Flash";
+import SubmitButton from "@/components/SubmitButton";
 import { createAction } from "@/app/admin/actions";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +14,7 @@ export default async function NewMeeting({ searchParams }: { searchParams: Promi
       <form action={createAction} className="card stack" style={{ gap: 20, maxWidth: 900 }}>
         <p className="muted small" style={{ margin: 0 }}>This skips the request step: it goes straight onto your calendar and the Sheet, and everyone gets an invite and a confirmation email.</p>
         <MeetingFields />
-        <button className="btn btn-primary" style={{ alignSelf: "flex-end" }}>Schedule &amp; invite</button>
+        <SubmitButton style={{ alignSelf: "flex-end" }} pendingText="Scheduling…">Schedule &amp; invite</SubmitButton>
       </form>
     </>
   );

@@ -115,12 +115,17 @@ export async function addRuleAction(f: FormData) {
     const s = str(f, "start"), e = str(f, "end");
     if (!days.length) throw new ops.UserError("Pick at least one day.");
     if (!/^\d{2}:\d{2}$/.test(s) || !/^\d{2}:\d{2}$/.test(e) || s >= e) throw new ops.UserError("The end time must be after the start time.");
-    const { error } = await db().from("availability_rules").insert(days.map((d) => ({ weekday: d, start_time: s, end_time: e })));
+    const { data: existing } = await db().from("availability_rules").select("weekday").in("weekday", days).eq("start_time", s).eq("end_time", e);
+    const have = new Set((existing || []).map((r: any) => r.weekday));
+    const fresh = days.filter((d) => !have.has(d));
+    if (!fresh.length) throw new ops.UserError("Those hours are already added.");
+    const { error } = await db().from("availability_rules").insert(fresh.map((d) => ({ weekday: d, start_time: s, end_time: e })));
     if (error) throw error;
   });
 }
 export async function deleteRuleAction(f: FormData) {
-  await run("/admin/availability", "Removed.", async () => { await db().from("availability_rules").delete().eq("id", str(f, "id")); });
+  await run("/admin/availability", "Removed.", async () => { const ids = str(f, "id").split(",").filter((x) => /^[0-9a-f-]{36}$/i.test(x));
+    if (ids.length) await db().from("availability_rules").delete().in("id", ids); });
 }
 export async function addExtraAction(f: FormData) {
   await run("/admin/availability", "Extra slot added.", async () => {
@@ -136,6 +141,8 @@ export async function addBlockAction(f: FormData) {
   await run("/admin/availability", "Dates blocked.", async () => {
     const s = str(f, "start_date"), e = str(f, "end_date") || s;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || e < s) throw new ops.UserError("Choose valid dates.");
+    const { data: dup } = await db().from("blocked_dates").select("id").eq("start_date", s).eq("end_date", e).limit(1);
+    if (dup && dup.length) throw new ops.UserError("Those dates are already blocked.");
     await db().from("blocked_dates").insert({ start_date: s, end_date: e, note: str(f, "note") || null });
   });
 }

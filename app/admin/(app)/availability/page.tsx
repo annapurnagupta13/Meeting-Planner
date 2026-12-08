@@ -2,6 +2,7 @@ import { db, getSetting } from "@/lib/db";
 import { DEFAULT_RULES, SlotRules, openSlots } from "@/lib/slots";
 import { fmtDateTime } from "@/lib/time";
 import Flash from "@/components/Flash";
+import SubmitButton from "@/components/SubmitButton";
 import { addRuleAction, deleteRuleAction, addExtraAction, deleteExtraAction, addBlockAction, deleteBlockAction, saveRulesAction } from "@/app/admin/actions";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +22,7 @@ export default async function Availability({ searchParams }: { searchParams: Pro
   ]);
   const r = { ...DEFAULT_RULES, ...saved };
   const del = (action: (f: FormData) => Promise<void>, id: string, label: string) => (
-    <form action={action}><input type="hidden" name="id" value={id} /><button className="btn btn-sm" aria-label={label} style={{ minHeight: 32, padding: "0 10px" }}>✕</button></form>
+    <form action={action}><input type="hidden" name="id" value={id} /><SubmitButton className="btn btn-sm" pendingText="…" style={{ minHeight: 32, padding: "0 10px" }}><span aria-label={label}>✕</span></SubmitButton></form>
   );
 
   return (
@@ -35,13 +36,18 @@ export default async function Availability({ searchParams }: { searchParams: Pro
         <section className="card main stack">
           <h2>Weekly hours (IST)</h2>
           {order.map((d) => {
-            const list = (rules || []).filter((x: any) => x.weekday === d);
+            const all = (rules || []).filter((x: any) => x.weekday === d);
+            const list = Object.values(all.reduce((acc: Record<string, any>, x: any) => {
+              const k = `${x.start_time}-${x.end_time}`;
+              acc[k] = acc[k] ? { ...acc[k], ids: [...acc[k].ids, x.id] } : { ...x, ids: [x.id] };
+              return acc;
+            }, {})) as any[];
             return (
               <div key={d} className="row" style={{ borderTop: "1px solid var(--soft)", paddingTop: 8, minHeight: 48 }}>
                 <b style={{ width: 52 }}>{DAYS[d]}</b>
                 {list.length === 0 ? <span className="muted">Unavailable</span> : list.map((x: any) => (
                   <span key={x.id} className="row" style={{ gap: 4, padding: "4px 4px 4px 12px", borderRadius: 8, border: "1px solid var(--line-2)", background: "#FAFAF8" }}>
-                    {t12(x.start_time)} – {t12(x.end_time)} {del(deleteRuleAction, x.id, "Remove hours")}
+                    {t12(x.start_time)} – {t12(x.end_time)} {del(deleteRuleAction, x.ids.join(","), "Remove hours")}
                   </span>
                 ))}
               </div>
@@ -55,7 +61,7 @@ export default async function Availability({ searchParams }: { searchParams: Pro
             <div className="row">
               <input className="input" type="time" name="start" required aria-label="From" style={{ width: 140 }} /> to
               <input className="input" type="time" name="end" required aria-label="To" style={{ width: 140 }} />
-              <button className="btn btn-primary btn-sm">Add</button>
+              <SubmitButton className="btn btn-primary btn-sm" pendingText="Adding…">Add</SubmitButton>
             </div>
           </form>
           <form action={saveRulesAction} className="stack-sm" style={{ borderTop: "1px solid var(--line)", paddingTop: 16 }}>
@@ -65,7 +71,7 @@ export default async function Availability({ searchParams }: { searchParams: Pro
               <label className="label">Bookable up to (days)<input className="input" type="number" name="horizon_days" min={1} max={90} defaultValue={r.horizon_days} /></label>
               <label className="label">Min. notice (hours)<input className="input" type="number" name="min_notice_hours" min={0} max={168} defaultValue={r.min_notice_hours} /></label>
             </div>
-            <button className="btn btn-sm" style={{ alignSelf: "flex-start" }}>Save settings</button>
+            <SubmitButton className="btn btn-sm" style={{ alignSelf: "flex-start" }}>Save settings</SubmitButton>
           </form>
         </section>
 
@@ -75,7 +81,7 @@ export default async function Availability({ searchParams }: { searchParams: Pro
             <form action={addExtraAction} className="row" style={{ gap: 8 }}>
               <input className="input" type="date" name="date" required aria-label="Date" style={{ flex: "1 1 140px" }} />
               <input className="input" type="time" name="time" required aria-label="Time" style={{ flex: "1 1 110px" }} />
-              <button className="btn btn-primary btn-sm">Add</button>
+              <SubmitButton className="btn btn-primary btn-sm" pendingText="Adding…">Add</SubmitButton>
             </form>
             {(extras || []).map((x: any) => (
               <div key={x.id} className="row between" style={{ padding: "6px 6px 6px 12px", borderRadius: 10, background: "var(--accent-soft)" }}>{fmtDateTime(x.starts_at)} {del(deleteExtraAction, x.id, "Remove slot")}</div>
@@ -91,7 +97,7 @@ export default async function Availability({ searchParams }: { searchParams: Pro
               </div>
               <div className="row" style={{ gap: 8 }}>
                 <input className="input" name="note" placeholder="Note (optional)" aria-label="Note" style={{ flex: 1 }} />
-                <button className="btn btn-warn btn-sm">Block</button>
+                <SubmitButton className="btn btn-warn btn-sm" pendingText="Blocking…">Block</SubmitButton>
               </div>
             </form>
             {(blocks || []).map((b: any) => (

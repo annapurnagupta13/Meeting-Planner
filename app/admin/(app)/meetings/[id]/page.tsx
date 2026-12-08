@@ -4,6 +4,7 @@ import { env } from "@/lib/env";
 import { fmtDateTime, fmtDayLong, fmtTime, addMinutes, istDateInput, istTimeInput } from "@/lib/time";
 import MeetingFields from "@/components/MeetingFields";
 import Flash from "@/components/Flash";
+import SubmitButton from "@/components/SubmitButton";
 import { acceptAction, declineAction, updateAction, rescheduleAction, cancelAction, completeAction } from "@/app/admin/actions";
 import { statusLabel } from "@/lib/labels";
 
@@ -76,7 +77,7 @@ export default async function MeetingPage({ params, searchParams }: { params: Pr
               <span>✓ A row is added to your Google Sheet</span>
               <span>✓ Everyone gets a confirmation email</span>
             </div>
-            <button className="btn btn-primary" style={{ alignSelf: "flex-end" }}>Accept &amp; schedule</button>
+            <SubmitButton style={{ alignSelf: "flex-end" }} pendingText="Scheduling…">Accept &amp; schedule</SubmitButton>
           </form>
           <form action={declineAction} className="card side stack">
             <input type="hidden" name="id" value={m.id} />
@@ -84,7 +85,7 @@ export default async function MeetingPage({ params, searchParams }: { params: Pr
             <label className="label">Message to {m.contact_name.split(" ")[0]} <span className="hint">Optional. Sent by email.</span>
               <textarea className="textarea" name="message" rows={3} placeholder="Sorry, I'm travelling that week. Could you pick a slot after the 20th?" />
             </label>
-            <button className="btn btn-warn">Decline with message</button>
+            <SubmitButton className="btn btn-warn" pendingText="Declining…">Decline with message</SubmitButton>
           </form>
         </div>
       )}
@@ -134,7 +135,7 @@ export default async function MeetingPage({ params, searchParams }: { params: Pr
           <h2>Edit details</h2>
           <MeetingFields m={m} />
           <div className="small muted">Saving updates the calendar invite for everyone (added or removed members get notified by Google) and the Sheet. To move the time and email a note, use Reschedule instead.</div>
-          <button className="btn btn-primary" style={{ alignSelf: "flex-end" }}>Save changes</button>
+          <SubmitButton style={{ alignSelf: "flex-end" }}>Save changes</SubmitButton>
         </form>
       )}
 
@@ -150,7 +151,7 @@ export default async function MeetingPage({ params, searchParams }: { params: Pr
           <label className="row" style={{ gap: 10 }}><input type="checkbox" name="let_choose" style={{ width: 20, height: 20, accentColor: "var(--accent)" }} />Let them choose instead (cancels this time and emails a link with my open slots)</label>
           <label className="label">Message to attendees<textarea className="textarea" name="message" rows={3} placeholder="Something urgent came up at my end. Sorry for the short notice!" /></label>
           <div className="panel small">This moves the Google Calendar event, updates the Sheet and emails all {m.members?.length} members.</div>
-          <button className="btn btn-primary" style={{ alignSelf: "flex-end" }}>Reschedule &amp; notify</button>
+          <SubmitButton style={{ alignSelf: "flex-end" }} pendingText="Rescheduling…">Reschedule &amp; notify</SubmitButton>
         </form>
       )}
 
@@ -161,7 +162,7 @@ export default async function MeetingPage({ params, searchParams }: { params: Pr
           <h2>Cancel meeting</h2>
           <label className="label">Message to attendees<textarea className="textarea" name="message" rows={3} placeholder="I'm sorry, I have to cancel. Please book a new time that suits you." /></label>
           <div className="panel small">This cancels the Google Calendar event, marks it cancelled in the Sheet and emails all {m.members?.length} members with a link to book again.</div>
-          <button className="btn btn-danger" style={{ alignSelf: "flex-end" }}>Cancel meeting &amp; notify</button>
+          <SubmitButton className="btn btn-danger" style={{ alignSelf: "flex-end" }} pendingText="Cancelling…">Cancel meeting &amp; notify</SubmitButton>
         </form>
       )}
 
@@ -201,7 +202,7 @@ export default async function MeetingPage({ params, searchParams }: { params: Pr
               <select className="select" name="fu_mode" aria-label="Follow-up mode" defaultValue={m.mode}><option value="online">Online</option><option value="offline">Offline</option></select>
             </div>
           </fieldset>
-          <button className="btn btn-primary" style={{ alignSelf: "flex-end" }}>Save &amp; sync to Sheet</button>
+          <SubmitButton style={{ alignSelf: "flex-end" }}>Save &amp; sync to Sheet</SubmitButton>
         </form>
       )}
       <p className="small muted">Meeting ID {m.id} · <a href={`${env.appUrl}/f/${m.followup_token}`} target="_blank">their private follow-up link</a></p>
