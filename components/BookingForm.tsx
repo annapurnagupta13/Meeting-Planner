@@ -1,10 +1,11 @@
 "use client";
 import { useState } from "react";
 import SlotPicker, { dayLabel, timeLabel } from "./SlotPicker";
+import PhoneInput from "./PhoneInput";
+import { MIN_AGENDA_WORDS, wordsIn, normalizePhone, PHONE_ERROR } from "@/lib/rules";
 
 type M = { name: string; email: string; whatsapp: string };
 const blank: M = { name: "", email: "", whatsapp: "" };
-const words = (s: string) => (s.trim().match(/\S+/g) || []).length;
 
 export default function BookingForm({ slots, adminName }: { slots: string[]; adminName: string }) {
   const [slot, setSlot] = useState("");
@@ -22,14 +23,18 @@ export default function BookingForm({ slots, adminName }: { slots: string[]; adm
     setMembers((ms) => Array.from({ length: n }, (_, i) => ms[i] || { ...blank }));
   };
   const upd = (i: number, k: keyof M, v: string) => setMembers((ms) => ms.map((m, j) => (j === i ? { ...m, [k]: v } : m)));
-  const wc = words(agenda);
+  const wc = wordsIn(agenda);
+  const need = MIN_AGENDA_WORDS;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     if (!slot) return setError("Please choose a time.");
     if (!mode) return setError("Please choose online or offline.");
-    if (wc < 20) return setError("Please write at least 20 words in the agenda.");
+    if (!normalizePhone(members[0].whatsapp)) return setError(`Your WhatsApp number: ${PHONE_ERROR}`);
+    const badMember = members.slice(1).find((m) => m.whatsapp && !normalizePhone(m.whatsapp));
+    if (badMember) return setError(`${badMember.name || "A member"}'s WhatsApp: ${PHONE_ERROR}`);
+    if (wc < need) return setError(`Please write at least ${need} words in the agenda.`);
     setBusy(true);
     try {
       const res = await fetch("/api/bookings", {
@@ -65,7 +70,7 @@ export default function BookingForm({ slots, adminName }: { slots: string[]; adm
         <div className="grid2">
           <label className="label">Full name *<input className="input" required value={members[0].name} onChange={(e) => upd(0, "name", e.target.value)} placeholder="Priya Sharma" autoComplete="name" /></label>
           <label className="label">Email *<input className="input" type="email" required value={members[0].email} onChange={(e) => upd(0, "email", e.target.value)} placeholder="you@college.edu" autoComplete="email" /></label>
-          <label className="label">WhatsApp number *<input className="input" type="tel" required value={members[0].whatsapp} onChange={(e) => upd(0, "whatsapp", e.target.value)} placeholder="+91 98765 43210" autoComplete="tel" /></label>
+          <label className="label">WhatsApp number *<PhoneInput required value={members[0].whatsapp} onChange={(v) => upd(0, "whatsapp", v)} /></label>
           <div className="label">How many people will join? *
             <div className="row" style={{ gap: 6 }}>
               {[1, 2, 3, 4, 5, 6].map((n) => (
@@ -82,7 +87,7 @@ export default function BookingForm({ slots, adminName }: { slots: string[]; adm
               <div key={i} className="grid3" style={{ gridTemplateColumns: "minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr)", gap: 8 }}>
                 <input className="input" aria-label={`Member ${i + 2} name`} required placeholder={`Member ${i + 2} name *`} value={m.name} onChange={(e) => upd(i + 1, "name", e.target.value)} />
                 <input className="input" aria-label={`Member ${i + 2} email`} type="email" required placeholder="Email *" value={m.email} onChange={(e) => upd(i + 1, "email", e.target.value)} />
-                <input className="input" aria-label={`Member ${i + 2} WhatsApp`} type="tel" placeholder="WhatsApp (optional)" value={m.whatsapp} onChange={(e) => upd(i + 1, "whatsapp", e.target.value)} />
+                <PhoneInput ariaLabel={`Member ${i + 2} WhatsApp`} placeholder="WhatsApp (optional)" value={m.whatsapp} onChange={(v) => upd(i + 1, "whatsapp", v)} />
               </div>
             ))}
           </div>
@@ -95,9 +100,9 @@ export default function BookingForm({ slots, adminName }: { slots: string[]; adm
           </div>
         </div>
 
-        <label className="label">Agenda * <span className="hint">What do you want to cover? At least 20 words.</span>
+        <label className="label">Agenda * <span className="hint">What do you want to cover? At least {need} words.</span>
           <textarea className="textarea" rows={5} required value={agenda} onChange={(e) => setAgenda(e.target.value)} placeholder="e.g. We're building a campus food-delivery app and want feedback on our pricing model and pilot plan…" />
-          <span className="small bold" style={{ color: wc >= 20 ? "var(--accent)" : "var(--warn)" }}>{wc >= 20 ? `${wc} words ✓` : `${wc} / 20 words · ${20 - wc} more needed`}</span>
+          <span className="small bold" style={{ color: wc >= need ? "var(--accent)" : "var(--warn)" }}>{wc >= need ? `${wc} words ✓` : `${wc} / ${need} words · ${need - wc} more needed`}</span>
         </label>
 
         <input type="text" name="website" value={trap} onChange={(e) => setTrap(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: -9999, width: 1, height: 1 }} />

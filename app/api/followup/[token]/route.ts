@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db, loadMeeting } from "@/lib/db";
 import { openSlots } from "@/lib/slots";
 import { createRequest, UserError } from "@/lib/meetings";
-import { wordCount } from "@/lib/time";
+import { wordsIn, MIN_AGENDA_WORDS } from "@/lib/rules";
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ token: string }> }) {
   try {
@@ -16,7 +16,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ token: str
     const { slots, rules } = await openSlots();
     if (!slots.includes(b.slot)) throw new UserError("Sorry, that time was just taken. Please pick another slot.");
     if (b.mode !== "online" && b.mode !== "offline") throw new UserError("Choose online or offline.");
-    if (wordCount(String(b.agenda || "")) < 20) throw new UserError("Please write at least 20 words.");
+    if (wordsIn(b.agenda) < MIN_AGENDA_WORDS) throw new UserError(`Please write at least ${MIN_AGENDA_WORDS} words.`);
 
     const keep = new Set<string>(Array.isArray(b.keep) ? b.keep : []);
     const members = (parent.members || []).filter((m) => keep.has(m.id!));
@@ -24,6 +24,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ token: str
     if (b.newName || b.newEmail) members.push({ name: String(b.newName || ""), email: String(b.newEmail || ""), whatsapp: String(b.newWhatsapp || ""), is_primary: false, position: 99 });
     // The main contact must keep a WhatsApp number
     if (!members[0].whatsapp) members[0].whatsapp = parent.contact_whatsapp;
+    if (b.newWhatsapp && !b.newName) throw new UserError("Add a name for the new member.");
 
     const isReschedule = b.reason === "reschedule";
     const m = await createRequest({

@@ -5,6 +5,7 @@ import { createEvent, updateEvent, deleteEvent, CalendarEventInput } from "./goo
 import { syncMeetingToSheet } from "./sheet";
 import * as mail from "./emails";
 import { addMinutes, fmtDateTime } from "./time";
+import { normalizePhone, PHONE_ERROR } from "./rules";
 
 export interface MeetingEdits {
   starts_at: Date;
@@ -33,6 +34,12 @@ function cleanMembers(members: Member[]): Member[] {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.email)) throw new UserError(`"${m.email || m.name}" needs a valid email.`);
   }
   if (!out[0].whatsapp) throw new UserError("The main contact needs a WhatsApp number.");
+  for (const m of out) {
+    if (!m.whatsapp) continue;
+    const p = normalizePhone(m.whatsapp);
+    if (!p) throw new UserError(`${m.name}: ${PHONE_ERROR}`);
+    m.whatsapp = p;
+  }
   return out;
 }
 

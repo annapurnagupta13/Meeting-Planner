@@ -1,8 +1,9 @@
 "use client";
 import { useState } from "react";
 import SlotPicker, { dayLabel, timeLabel } from "./SlotPicker";
+import PhoneInput from "./PhoneInput";
+import { MIN_AGENDA_WORDS, wordsIn, normalizePhone, PHONE_ERROR } from "@/lib/rules";
 
-const words = (s: string) => (s.trim().match(/\S+/g) || []).length;
 
 export default function FollowupForm({ token, slots, members, defaultMode, reason }: {
   token: string; slots: string[]; members: { id: string; name: string; primary: boolean }[];
@@ -17,14 +18,16 @@ export default function FollowupForm({ token, slots, members, defaultMode, reaso
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
-  const wc = words(agenda);
+  const wc = wordsIn(agenda);
+  const need = MIN_AGENDA_WORDS;
   const resched = reason === "reschedule";
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     if (!slot) return setError("Please choose a time.");
-    if (wc < 20) return setError("Please write at least 20 words.");
+    if (wc < need) return setError(`Please write at least ${need} words.`);
+    if (nw.whatsapp && !normalizePhone(nw.whatsapp)) return setError(`New member's WhatsApp: ${PHONE_ERROR}`);
     setBusy(true);
     try {
       const res = await fetch(`/api/followup/${token}`, {
@@ -50,9 +53,9 @@ export default function FollowupForm({ token, slots, members, defaultMode, reaso
             <button type="button" className="choice" style={{ flex: 1 }} aria-pressed={mode === "offline"} onClick={() => setMode("offline")}><b>Offline</b></button>
           </div>
         </div>
-        <label className="label">{resched ? "Anything to add for the new meeting?" : "What's happened since?"} <span className="hint">At least 20 words.</span>
+        <label className="label">{resched ? "Anything to add for the new meeting?" : "What's happened since?"} <span className="hint">At least {need} words.</span>
           <textarea className="textarea" rows={4} value={agenda} onChange={(e) => setAgenda(e.target.value)} placeholder={resched ? "We'd still like to cover…" : "We spoke to 12 students and found…"} />
-          <span className="small bold" style={{ color: wc >= 20 ? "var(--accent)" : "var(--warn)" }}>{wc >= 20 ? `${wc} words ✓` : `${wc} / 20 words`}</span>
+          <span className="small bold" style={{ color: wc >= need ? "var(--accent)" : "var(--warn)" }}>{wc >= need ? `${wc} words ✓` : `${wc} / ${need} words`}</span>
         </label>
         <div className="stack-sm">
           <span className="bold">Who&apos;s joining?</span>
@@ -66,7 +69,7 @@ export default function FollowupForm({ token, slots, members, defaultMode, reaso
             <div className="grid3" style={{ gap: 8 }}>
               <input className="input" placeholder="Name" aria-label="New member name" value={nw.name} onChange={(e) => setNw({ ...nw, name: e.target.value })} />
               <input className="input" placeholder="Email" type="email" aria-label="New member email" value={nw.email} onChange={(e) => setNw({ ...nw, email: e.target.value })} />
-              <input className="input" placeholder="WhatsApp (optional)" aria-label="New member WhatsApp" value={nw.whatsapp} onChange={(e) => setNw({ ...nw, whatsapp: e.target.value })} />
+              <PhoneInput ariaLabel="New member WhatsApp" placeholder="WhatsApp (optional)" value={nw.whatsapp} onChange={(v) => setNw({ ...nw, whatsapp: v })} />
             </div>
           )}
         </div>

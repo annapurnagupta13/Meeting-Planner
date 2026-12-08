@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { openSlots } from "@/lib/slots";
 import { createRequest, UserError } from "@/lib/meetings";
-import { wordCount } from "@/lib/time";
+import { wordsIn, MIN_AGENDA_WORDS } from "@/lib/rules";
 
 export async function POST(req: NextRequest) {
   try {
@@ -10,7 +10,7 @@ export async function POST(req: NextRequest) {
     const { slots, rules } = await openSlots();
     if (!slots.includes(b.slot)) throw new UserError("Sorry, that time was just taken. Please pick another slot.");
     if (b.mode !== "online" && b.mode !== "offline") throw new UserError("Choose online or offline.");
-    if (wordCount(String(b.agenda || "")) < 20) throw new UserError("Please write at least 20 words in the agenda.");
+    if (wordsIn(b.agenda) < MIN_AGENDA_WORDS) throw new UserError(`Please write at least ${MIN_AGENDA_WORDS} words in the agenda.`);
     const members = Array.isArray(b.members) ? b.members.slice(0, 10) : [];
     if (members.length < 1) throw new UserError("Add your details.");
     const m = await createRequest({
