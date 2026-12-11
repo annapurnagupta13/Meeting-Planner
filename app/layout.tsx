@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Meeting Planner · Annapurna Gupta",
-  description: "Request a meeting with Annapurna Gupta.",
+  description: "Book a 1:1 call with Annapurna Gupta on GTM plans, marketing, branding and content.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

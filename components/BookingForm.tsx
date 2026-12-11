@@ -101,7 +101,7 @@ export default function BookingForm({ slots, adminName }: { slots: string[]; adm
         </div>
 
         <label className="label">Agenda * <span className="hint">What do you want to cover? At least {need} words.</span>
-          <textarea className="textarea" rows={5} required value={agenda} onChange={(e) => setAgenda(e.target.value)} placeholder="e.g. We're building a campus food-delivery app and want feedback on our pricing model and pilot plan…" />
+          <textarea className="textarea" rows={5} required value={agenda} onChange={(e) => setAgenda(e.target.value)} placeholder="e.g. We're launching a skincare brand next month and need help with our GTM plan and first content calendar…" />
           <span className="small bold" style={{ color: wc >= need ? "var(--accent)" : "var(--warn)" }}>{wc >= need ? `${wc} words ✓` : `${wc} / ${need} words · ${need - wc} more needed`}</span>
         </label>
 
